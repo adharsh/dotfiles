@@ -187,17 +187,20 @@ if ! gh auth status >/dev/null 2>&1; then
     gh auth login --web
 fi
 
-# Install latest version of CMake for CUDA compatibility
-sudo apt remove -y --purge --auto-remove cmake
-test -f /usr/share/doc/kitware-archive-keyring/copyright ||
-wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/null | gpg --dearmor - | sudo tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null
-echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' | sudo tee /etc/apt/sources.list.d/kitware.list >/dev/null
-sudo apt update -y
-test -f /usr/share/doc/kitware-archive-keyring/copyright ||
-sudo rm /usr/share/keyrings/kitware-archive-keyring.gpg
-sudo apt install -y kitware-archive-keyring
-sudo apt update -y
-sudo apt install -y cmake
+# Install latest version of CMake for CUDA compatibility, from Kitware's apt repository: https://apt.kitware.com
+# Only once: after that, apt upgrade keeps it current, so reruns don't remove and reinstall cmake.
+if [ ! -f /etc/apt/sources.list.d/kitware.list ]; then
+    sudo apt remove -y --purge --auto-remove cmake
+    test -f /usr/share/doc/kitware-archive-keyring/copyright ||
+    wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc 2>/dev/null | gpg --dearmor - | sudo tee /usr/share/keyrings/kitware-archive-keyring.gpg >/dev/null
+    echo 'deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main' | sudo tee /etc/apt/sources.list.d/kitware.list >/dev/null
+    sudo apt update -y
+    test -f /usr/share/doc/kitware-archive-keyring/copyright ||
+    sudo rm /usr/share/keyrings/kitware-archive-keyring.gpg
+    sudo apt install -y kitware-archive-keyring
+    sudo apt update -y
+    sudo apt install -y cmake
+fi
 
 # Add $USER to video group so you don't need sudo to run brightnessctl
 sudo apt install -y brightnessctl
@@ -221,9 +224,10 @@ if ! command -v srandrd >/dev/null 2>&1; then
 fi
 
 # fzf: https://github.com/junegunn/fzf#using-git
+# Options from ~/.fzf/install --help: --no-update-rc, since .bashrc (dotfiles) already sources the ~/.fzf.bash this writes.
 if ! command -v fzf >/dev/null 2>&1; then
     git clone --depth 1 git@github.com:junegunn/fzf.git "$HOME/.fzf"
-    yes | "$HOME/.fzf/install"
+    "$HOME/.fzf/install" --key-bindings --completion --no-update-rc
 fi
 
 # caffeine, activate on start
@@ -232,24 +236,29 @@ if ! command -v caffeine >/dev/null 2>&1; then
     bash "$HOME/dotfiles/.scripts/caffeine-indicator-fix.sh"
 fi
 
-# Web Dev fnm (like nvm but faster to handle different versions of node.js), pnpm (npm but faster)
-if ! command -v fnm >/dev/null 2>&1; then
-    curl -fsSL https://fnm.vercel.app/install | bash
-    read -rp "source ~/.bashrc then rerun initialize.sh to proceed with installation."
-    exit 0
+# Web Dev: fnm (like nvm but faster, switches between versions of Node.js), pnpm (npm but faster)
+# fnm: https://github.com/Schniz/fnm#installation. --skip-shell, since without it the installer appends its
+# loader to ~/.bashrc on every run, and .bashrc (dotfiles) already has it.
+export PATH="$HOME/.local/share/fnm:$PATH"
+if [ ! -x "$HOME/.local/share/fnm/fnm" ]; then
+    curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell
 fi
+eval "$(fnm env --shell bash)"
+# The default follows the newest LTS: default links to the lts-latest alias, which each fnm install --lts moves.
 fnm install --lts
-fnm default "$(fnm list | grep lts | tail -n1 | awk '{print $2}' | sed 's/^v//')"
+fnm default lts-latest
+# The default's own bin, so installs below don't record fnm's per-shell fnm_multishells path, which vanishes
+export PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
 
-if ! command -v pnpm >/dev/null 2>&1; then
-    npm install -g corepack@latest 
-    corepack enable pnpm
-    pnpm setup
-
-    read -rp "source ~/.bashrc then rerun initialize.sh to proceed with installation."
-    exit 0
+# pnpm: https://pnpm.io/installation. pnpm 12 is its own executable, not tied to a version of Node.js,
+# unlike Corepack's pnpm (and Node.js 25+ no longer ships Corepack). PNPM_NO_MODIFY_PATH, since
+# .bashrc (dotfiles) already sets PNPM_HOME and PATH. Checks the path, since a Corepack pnpm may be on PATH.
+export PNPM_HOME="$HOME/.local/share/pnpm"
+export PATH="$PNPM_HOME/bin:$PATH"
+if [ ! -x "$PNPM_HOME/bin/pnpm" ]; then
+    curl -fsSL https://get.pnpm.io/install.sh | env PNPM_NO_MODIFY_PATH=1 sh -
 fi
-# pnpm global packages 
+# pnpm global packages
 ## Markdown to Anki custom plugin (keep its libraries in one pnpm 12 install group)
 pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 
@@ -298,9 +307,11 @@ if ! "$HOME/workspace/stt/stt" check >/dev/null 2>&1; then
     "$HOME/workspace/stt/setup.sh"
 fi
 
-# Install uv
+# Install uv: https://docs.astral.sh/uv/getting-started/installation/. UV_NO_MODIFY_PATH, since .bashrc and
+# .profile (dotfiles) already put ~/.local/bin on PATH. Added here too, for uv and the tools it installs below.
+export PATH="$HOME/.local/bin:$PATH"
 if ! command -v uv >/dev/null 2>&1; then
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
 fi
 
 # Install nvitop. Checks for uv's install, not for an nvitop command: ~/bin/nvitop is the dotfiles
@@ -327,25 +338,20 @@ EOF
     sudo udevadm trigger --subsystem-match=powercap --action=add
 fi
 
-# Install sgpt
+# Install sgpt. Not sgpt --install-integration: .bashrc (dotfiles) already has its integration, with custom history lines.
 if ! command -v sgpt >/dev/null 2>&1; then
     uv tool install shell-gpt --with litellm
-    sgpt --install-integration
     sgpt --install-functions
-    read -rp "sgpt shell integration command run. Merge additions in .bashrc (with custom history lines) before continuing."
-    exit 0
 fi
 
 
-# Installing conda via Miniforge
+# Installing conda via Miniforge: https://github.com/conda-forge/miniforge#unix-like-platforms-macos-linux--wsl
+# -b (batch) skips the prompts and conda init, which would add its block to .bashrc; .bashrc (dotfiles) loads conda lazily.
 CONDA_BIN="$HOME/miniforge3/bin/conda"
 if [ ! -x "$CONDA_BIN" ]; then
     curl -L -O https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
-    read -rp "Proceed with initialization? [yes|no] -> type yes."
-    bash Miniforge3-Linux-x86_64.sh
+    bash Miniforge3-Linux-x86_64.sh -b -p "$HOME/miniforge3"
     rm Miniforge3-Linux-x86_64.sh
-    read -rp "source ~/.bashrc then rerun initialize.sh to proceed with installation."
-    exit 0
 fi
 "$CONDA_BIN" config --set auto_activate_base false
 
@@ -501,16 +507,17 @@ if ! command -v flyctl >/dev/null 2>&1; then
     curl -L https://fly.io/install.sh | sh
 fi
 
-# Install rbenv
-if ! command -v rbenv >/dev/null 2>&1; then
+# Install rbenv: https://github.com/rbenv/rbenv#basic-git-checkout. Not rbenv init, which edits .bashrc
+# (dotfiles), which already has its line; rbenv init - only sets up this script's shell.
+if [ ! -x "$HOME/.rbenv/bin/rbenv" ]; then
     git clone git@github.com:rbenv/rbenv.git "$HOME/.rbenv"
-    "$HOME/.rbenv/bin/rbenv" init
     git clone git@github.com:rbenv/ruby-build.git "$("$HOME/.rbenv/bin/rbenv" root)"/plugins/ruby-build
-    read -rp "source ~/.bashrc then rerun initialize.sh to proceed with installation."
-    exit 0
 fi
+eval "$("$HOME/.rbenv/bin/rbenv" init - bash)"
+# ruby-build only knows Ruby versions out before its last update: https://github.com/rbenv/ruby-build#clone-as-rbenv-plugin-using-git
+git -C "$(rbenv root)"/plugins/ruby-build pull
 latest_version=$(rbenv install -l | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | tail -1)
-rbenv install "$latest_version"
+rbenv install --skip-existing "$latest_version"
 rbenv global "$latest_version"
 gem install bundler
 
