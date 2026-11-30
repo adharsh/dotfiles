@@ -25,8 +25,8 @@
 # Ignore .api_keys file
 /.api_keys
 
-# Ignore the claude-sessions service's private config (which hosts, and login settings)
-/.config/claude-sessions/
+# Ignore the agent-sessions service's private config (which hosts, and login settings)
+/.config/agent-sessions/
 
 # Ignore credentials directory
 /credentials

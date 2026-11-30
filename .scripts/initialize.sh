@@ -263,7 +263,7 @@ fi
 pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 
 # Enable pnpm maintenance timers (daily global update, weekly store prune), the lid dot spelling adhar.sh in Morse,
-# and the Claude Code sessions in the bar (list ssh hosts to include in ~/.config/claude-sessions/hosts).
+# and the Claude Code / Antigravity sessions in the bar (list ssh hosts to include in ~/.config/agent-sessions/hosts).
 # browser-tab-watchdog.timer (kill tabs over 1 GB) is left off, since Brave manages its memory well enough.
 # To turn it back on, with the address and title of each killed tab in its log and notifications:
 #   1. systemctl --user enable --now browser-tab-watchdog.timer
@@ -271,7 +271,7 @@ pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 #      and pick ~/dotfiles/.scripts/tab-death-log/extension. Its native-messaging host is registered below.
 #      It also logs tabs the kernel kills when memory runs out, to ~/.local/share/browser-tab-watchdog/tab-deaths.jsonl.
 systemctl --user daemon-reload
-systemctl --user enable --now pnpm-update.timer pnpm-store-prune.timer lid-dot-morse.service claude-sessions.service
+systemctl --user enable --now pnpm-update.timer pnpm-store-prune.timer lid-dot-morse.service agent-sessions.service
 
 # Register the native-messaging host the "Tab death log" extension writes its log through (see the watchdog note above).
 tab_death_log_id=dcjfoojbngpfblbeimgekeclipamndbj # Fixed by the "key" in the extension's manifest.json
@@ -562,6 +562,15 @@ fi
 # Its installer appends a ~/.local/bin PATH line to ~/.bashrc (the dotfiles copy), though .bashrc already adds it.
 if [ ! -x "$HOME/.local/bin/agy" ]; then
     curl -fsSL https://antigravity.google/cli/install.sh | bash
+fi
+# Have agy title its terminal with .scripts/agy_title.sh, so the i3 bar can find a session's window when you
+# two-finger tap it, and tell when you're looking at it. Leaves a "title" setting you already have alone.
+agy_settings="$HOME/.gemini/antigravity-cli/settings.json"
+mkdir -p "${agy_settings%/*}"
+[ -s "$agy_settings" ] || echo '{}' >"$agy_settings"
+if ! jq -e 'has("title")' "$agy_settings" >/dev/null 2>&1; then
+    jq --arg command "$HOME/dotfiles/.scripts/agy_title.sh" '.title = {type: "command", command: $command}' \
+        "$agy_settings" >"$agy_settings.tmp" && mv "$agy_settings.tmp" "$agy_settings"
 fi
 
 # Check if passwords are being synced in chrome
