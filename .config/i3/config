@@ -40,10 +40,15 @@ exec --no-startup-id nm-applet
 # nvitop by full path: in i3's PATH, uv's plain nvitop comes before the ~/bin/nvitop wrapper.
 exec --no-startup-id i3-msg "workspace 8; append_layout $HOME/dotfiles/.config/i3/workspace-8.json; workspace back_and_forth"; gnome-system-monitor -r & gnome-terminal --role=nvitop -- $HOME/bin/nvitop
 
-# At login, open a terminal on each empty workspace like Alt+m does, except 8, which gets the layout above.
+# Workspace 1: xpad notes, the phone below the alarm clock's alarms and beside the to-do tabs, and the
+# ws1 tmux session, as tabs.
+# The layout is in workspace-1.json; the script fits it to the notes and starts the apps in order.
+exec --no-startup-id $HOME/dotfiles/.scripts/open_workspace_1.sh
+
+# At login, open a terminal on each empty workspace like Alt+m does, except 1 and 8, which get the layouts above.
 # Then show 2 on the external monitor, if .xsessionrc found one, and go to 1 on the laptop screen,
 # rather than staying on the last one filled.
-exec --no-startup-id $HOME/dotfiles/.scripts/open_workspace_terminals.sh 1 2 3 4 5 6 7 9 10 && i3-msg 'workspace 2; workspace 1'
+exec --no-startup-id $HOME/dotfiles/.scripts/open_workspace_terminals.sh 2 3 4 5 6 7 9 10 && i3-msg 'workspace 2; workspace 1'
 
 # Use pactl to adjust volume in PulseAudio.
 set $refresh_i3status killall -SIGUSR1 i3status
