@@ -8,4 +8,4 @@ for arg in "$@"; do
         -s* | --serial | --serial=* | -d | --select-usb | -e | --select-tcpip | --tcpip=*) select=() ;;
     esac
 done
-exec "$HOME/.scrcpy/scrcpy" --keep-active -S "${select[@]}" "$@"
+exec "$HOME/.scrcpy/scrcpy" --keep-active "${select[@]}" "$@"
