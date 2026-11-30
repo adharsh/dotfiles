@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily pnpm global update
+Description=Daily update of pnpm and its global packages
 
 [Timer]
 OnCalendar=daily

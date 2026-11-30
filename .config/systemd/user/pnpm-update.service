@@ -1,5 +1,5 @@
 [Unit]
-Description=Update pnpm global packages
+Description=Update pnpm and its global packages
 OnFailure=notify-failure@%n.service
 
 [Service]
@@ -7,4 +7,7 @@ Type=oneshot
 WorkingDirectory=%h
 Environment=PNPM_HOME=/home/adharsh/.local/share/pnpm
 Environment=PATH=/home/adharsh/.local/share/pnpm/bin:/home/adharsh/.local/share/fnm/aliases/default/bin:/usr/bin:/bin
+# update -g skips pnpm itself. self-update follows minimumReleaseAge (1 day): a release newer than that waits
+# for a later run, without failing.
+ExecStart=/bin/bash -c 'pnpm self-update'
 ExecStart=/bin/bash -c 'pnpm update -g --latest'

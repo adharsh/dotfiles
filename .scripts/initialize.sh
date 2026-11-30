@@ -262,7 +262,7 @@ fi
 ## Markdown to Anki custom plugin (keep its libraries in one pnpm 12 install group)
 pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 
-# Enable pnpm maintenance timers (daily global update, weekly store prune), the lid dot spelling adhar.sh in Morse,
+# Enable pnpm maintenance timers (daily update of pnpm and global packages, weekly store prune), the lid dot spelling adhar.sh in Morse,
 # and the Claude Code / Antigravity sessions in the bar (list ssh hosts to include in ~/.config/agent-sessions/hosts).
 # browser-tab-watchdog.timer (kill tabs over 1 GB) is left off, since Brave manages its memory well enough.
 # To turn it back on, with the address and title of each killed tab in its log and notifications:
@@ -558,10 +558,17 @@ if ! command -v codex >/dev/null 2>&1; then
     yes | pnpm add -g @openai/codex
 fi
 
-# Install Antigravity CLI (agy). Checks the path, since ~/.local/bin may not be on this script's PATH.
-# Its installer appends a ~/.local/bin PATH line to ~/.bashrc (the dotfiles copy), though .bashrc already adds it.
+# Install Antigravity CLI (agy). The installer's last step runs agy install, which appends a ~/.local/bin PATH line to
+# ~/.bashrc (the dotfiles copy), not seeing the one .bashrc already has. agy install has flags that skip that
+# (agy install --help: --skip-path, --skip-aliases), but the installer has no way to pass them, so they're added to its call.
 if [ ! -x "$HOME/.local/bin/agy" ]; then
-    curl -fsSL https://antigravity.google/cli/install.sh | bash
+    agy_installer=$(curl -fsSL https://antigravity.google/cli/install.sh)
+    # shellcheck disable=SC2001,SC2016 # $BINARY_PATH is the installer's text, not this script's variable
+    agy_installer=$(sed 's/"\$BINARY_PATH" install || true/"$BINARY_PATH" install --skip-path --skip-aliases || true/' <<<"$agy_installer")
+    if ! grep -qF 'install --skip-path --skip-aliases || true' <<<"$agy_installer"; then
+        read -rp "agy's installer changed, so it may add a PATH line to .bashrc. Check git diff in ~/dotfiles after it runs."
+    fi
+    bash <<<"$agy_installer"
 fi
 # Have agy title its terminal with .scripts/agy_title.sh, so the i3 bar can find a session's window when you
 # two-finger tap it, and tell when you're looking at it. Leaves a "title" setting you already have alone.
