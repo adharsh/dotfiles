@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# i3status, with stt's dot at the left of it: orange while stt records (a dictation or a
-# meeting), blue while it transcribes or analyzes a meeting, and nothing otherwise.
+# i3status, with stt's dot at the left of it: orange while stt records, one dot for a
+# dictation and two for a meeting (only shapes, no words, so you can tell them apart and
+# people watching a shared screen can't), blue while it transcribes or analyzes a meeting,
+# and nothing otherwise.
 # Each is in full color for its first second, so you see it start, then dims, so it doesn't
 # catch the eye on a shared screen. Being at the left, it never moves the rest of the bar.
 # After the dot come the Claude Code and Antigravity sessions (see agent_marks); click one
@@ -17,8 +19,8 @@ agent_run="${XDG_RUNTIME_DIR:-/run/user/$UID}/agent-sessions"
 clicked="$agent_run/clicked"  # a file per session whose blinking a click stopped
 bright_us=1000000
 
-# mark GLOB BRIGHT DIM: a dot if a file matching GLOB holds a live pid, in BRIGHT for
-# bright_us after the newest of them was written, then in DIM
+# mark GLOB BRIGHT DIM [TEXT]: TEXT (a dot if not given) if a file matching GLOB holds a
+# live pid, in BRIGHT for bright_us after the newest of them was written, then in DIM
 mark() {
     local file pid written newest=0 color=$3
     for file in "$run"/$1; do
@@ -31,7 +33,7 @@ mark() {
     done
     ((newest)) || return 0
     ((${EPOCHREALTIME/[.,]/} - newest < bright_us)) && color=$2
-    printf '{"name":"stt","full_text":"●","color":"%s"},' "$color"
+    printf '{"name":"stt","full_text":"%s","color":"%s"},' "${4:-●}" "$color"
 }
 
 blink=1 flipped=0  # so the first line shows it
@@ -148,7 +150,7 @@ i3status "$@" </dev/null | {
     # Then a status line per second, each "[...]" or ",[...]": the dots go first in it.
     while read -r line; do
         agent_marks  # not in $( ), which would forget the blink
-        marks="$(mark '*.pid' '#e8913a' '#905a24')$(mark '*.busy' '#5f87d7' '#4765a1')$agents"
+        marks="$(mark meeting.pid '#e8913a' '#905a24' ●●)$(mark dictate.pid '#e8913a' '#905a24')$(mark '*.busy' '#5f87d7' '#4765a1')$agents"
         printf '%s\n' "${line%%\[*}[$marks${line#*\[}" || exit
     done
 }
