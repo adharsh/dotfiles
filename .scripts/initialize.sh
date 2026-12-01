@@ -579,6 +579,13 @@ if ! jq -e 'has("title")' "$agy_settings" >/dev/null 2>&1; then
     jq --arg command "$HOME/dotfiles/.scripts/agy_title.sh" '.title = {type: "command", command: $command}' \
         "$agy_settings" >"$agy_settings.tmp" && mv "$agy_settings.tmp" "$agy_settings"
 fi
+# Connect agy to the dev Chrome launched by i3 ($mod+Shift+n / $mod+Shift+d, --remote-debugging-port=9222).
+# Built-in /browser looks for ~/.config/google-chrome/DevToolsActivePort, which dev-profile does not write.
+# Leaves an existing chrome-devtools MCP registration alone.
+if ! agy mcp list 2>/dev/null | grep -qE '^chrome-devtools[[:space:]]'; then
+    agy mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest --browser-url=http://127.0.0.1:9222
+fi
+read -rp "To enable Chrome remote debugging for agy: turn on \"Allow remote debugging for this browser instance\" at chrome://inspect/#remote-debugging in default Chrome (for /browser), or launch dev Chrome (\$mod+Shift+n / \$mod+Shift+d, port 9222) for the chrome-devtools MCP."
 
 # Check if passwords are being synced in chrome
 read -rp "If password sync is not working (check chrome://sync-internals), then run bash \$HOME/dotfiles/.scripts/restart_chrome_password_sync.sh"
