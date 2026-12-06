@@ -1,6 +1,9 @@
-// Workspace 1: three tabs, the xpad notes, the phone beside Brave's to-do tabs, and the ws1 tmux session.
-// In the phone tab, the left half holds the alarm clock's list of alarms above the phone, and behind that
-// a tab with one note of its own, info-RTRMZ3 (xpad names each note's window role after its info file).
+// Workspace 1: three tabs, the xpad notes, the day planner beside Brave's to-do tabs, and the ws1 tmux session.
+// In the planner tab, the left half holds the day planner's Now view (what's running on the phone, the plan,
+// timers and alarms), and behind that a tab with one note of its own, info-RTRMZ3 (xpad names each note's
+// window role after its info file). The Now view is a Brave app window (--app), whose instance is named
+// after its address, starting 127.0.0.1; ordinary Brave windows are brave-browser, so neither takes the
+// other's slot.
 // The notes tab's slot leaves that note out: i3 fills the first matching slot, and the notes tab comes first.
 // Loaded at login by .scripts/open_workspace_1.sh, which repeats the notes tab's slot once per other note
 // (xpad opens a window for each), and drops slots whose window won't come: Brave's when there are no tabs
@@ -22,16 +25,10 @@
                     "layout": "tabbed",
                     "nodes": [
                         {"swallows": [{"class": "^xpad$", "window_role": "^info-RTRMZ3$"}]},
-                        {
-                            "layout": "splitv",
-                            "nodes": [
-                                {"swallows": [{"class": "^Alarm-clock-applet$", "title": "^Alarms$"}]},
-                                {"swallows": [{"class": "^scrcpy$"}]}
-                            ]
-                        }
+                        {"swallows": [{"instance": "^127\\.0\\.0\\.1"}]}
                     ]
                 },
-                {"swallows": [{"class": "^Brave-browser$"}]}
+                {"swallows": [{"class": "^Brave-browser$", "instance": "^brave-browser$"}]}
             ]
         },
         {

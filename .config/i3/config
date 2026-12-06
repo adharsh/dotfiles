@@ -40,8 +40,8 @@ exec --no-startup-id nm-applet
 # nvitop by full path: in i3's PATH, uv's plain nvitop comes before the ~/bin/nvitop wrapper.
 exec --no-startup-id i3-msg "workspace 8; append_layout $HOME/dotfiles/.config/i3/workspace-8.json; workspace back_and_forth"; gnome-system-monitor -r & gnome-terminal --role=nvitop -- $HOME/bin/nvitop
 
-# Workspace 1: xpad notes, the phone below the alarm clock's alarms and beside the to-do tabs, and the
-# ws1 tmux session, as tabs.
+# Workspace 1: xpad notes, the day planner's Now view beside the to-do tabs, and the ws1 tmux session,
+# as tabs.
 # The layout is in workspace-1.json; the script fits it to the notes and starts the apps in order.
 exec --no-startup-id $HOME/dotfiles/.scripts/open_workspace_1.sh
 

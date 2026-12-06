@@ -282,13 +282,6 @@ jq -n --arg path "$HOME/dotfiles/.scripts/tab-death-log/host.py" --arg id "$tab_
       path: $path, type: "stdio", allowed_origins: ["chrome-extension://\($id)/"]}' \
     > "$brave_dir/NativeMessagingHosts/dotfiles.tab_death_log.json"
 
-# Install timer
-if ! command -v alarm-clock-applet >/dev/null 2>&1; then
-    sudo add-apt-repository -y ppa:tatokis/alarm-clock-applet
-    sudo apt update
-    sudo apt install -y alarm-clock-applet
-fi
-
 # Install copyq clipboard manager
 if ! command -v copyq >/dev/null 2>&1; then
     sudo add-apt-repository -y ppa:hluk/copyq
@@ -425,7 +418,8 @@ if ! command -v buildifier >/dev/null 2>&1; then
     sudo mv buildifier /usr/local/bin/
 fi
 
-# Scrcpy, screen capture for Android
+# Scrcpy, screen capture for Android. Workspace 1 no longer mirrors the phone, but its adb is the one the
+# day planner talks to the phone with (~/.scrcpy/adb).
 # Static build bundles FFmpeg, SDL3 and adb (building from source needs FFmpeg 6+ and SDL3, not in 22.04 apt)
 # bin/scrcpy wraps it with default flags, so check for the real binary instead of using command -v
 if [ ! -x "$HOME/.scrcpy/scrcpy" ]; then
