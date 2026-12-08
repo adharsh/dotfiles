@@ -5,7 +5,11 @@
 # and nothing otherwise.
 # Each is in full color for its first second, so you see it start, then dims, so it doesn't
 # catch the eye on a shared screen. Being at the left, it never moves the rest of the bar.
-# After the dot come the Claude Code and Antigravity sessions (see agent_marks); click one
+# Next, a bell blinking red while the day planner rings a timer, an alarm or a block's end, with
+# what it's for ("🔔 Order dinner", see planner_mark), for when you can't hear it, and before
+# that, steady yellow, what it rings soon ("⏳ Lunch in 8m", see planner_warn); click either to
+# go to the planner.
+# After those come the Claude Code and Antigravity sessions (see agent_marks); click one
 # to stop its blinking, or two-finger tap it (right click) to go to its window, and again to
 # go back (see read_clicks).
 # The i3 config's status_command runs this instead of i3status.
@@ -38,6 +42,62 @@ mark() {
 
 blink=1 flipped=0  # so the first line shows it
 
+# planner_mark: a bell on red, blinking to a dark red with the agents' blink, then what rings,
+# while the day planner rings something you haven't answered: its server writes
+# $XDG_RUNTIME_DIR/day-planner/ringing-<pid>, holding its pid, and label-<pid>, what rings
+# ("Order dinner", "Focus: time’s up"), for as long as that lasts, and sends i3status SIGUSR1
+# when it starts, changes and stops.
+planner_run="${XDG_RUNTIME_DIR:-/run/user/$UID}/day-planner"
+planner_mark() {
+    local file pid label
+    for file in "$planner_run"/ringing-*; do
+        [ -f "$file" ] || continue
+        { pid=$(<"$file"); } 2>/dev/null
+        kill -0 "$pid" 2>/dev/null || continue  # left by a planner that's gone
+        label=
+        { label=$(<"$planner_run/label-$pid"); } 2>/dev/null
+        # One line, cut short so it can't crowd the bar, then made safe for JSON
+        label=${label//[[:cntrl:]]/ }
+        ((${#label} > 40)) && label="${label:0:39}…"
+        label=${label//\\/\\\\}
+        label=${label//\"/\\\"}
+        # The bell is a colour emoji, which ignores "color": the blink is its background
+        printf '{"name":"planner","full_text":" 🔔 %s","color":"#ffffff","background":"%s"},' "${label:+$label }" "$( ((blink)) && echo '#e0281e' || echo '#4a1310')"
+        return 0
+    done
+}
+
+# planner_warn: what the day planner rings soon, steady yellow, counting down ("⏳ Lunch in 8m",
+# "Focus ends in 3m"). Its server writes $XDG_RUNTIME_DIR/day-planner/warning-<pid>, a line per
+# warning: when it rings, in seconds since 1970, a tab, and what for; from its warning (10 minutes
+# before, or halfway for a short one) until it rings, sending i3status SIGUSR1 when that changes.
+planner_warn() {
+    local file pid at label left text=
+    for file in "$planner_run"/warning-*; do
+        [ -f "$file" ] || continue
+        pid=${file##*-}
+        kill -0 "$pid" 2>/dev/null || continue  # left by a planner that's gone
+        while IFS=$'\t' read -r at label; do
+            [[ $at =~ ^[0-9]+$ ]] || continue
+            left=$((at - EPOCHSECONDS))
+            ((left > 0)) || continue
+            label=${label//[[:cntrl:]]/ }
+            ((${#label} > 30)) && label="${label:0:29}…"
+            text+="${text:+ · }$label in $(((left + 59) / 60))m"
+        done <"$file" 2>/dev/null
+    done
+    [ -n "$text" ] || return 0
+    text=${text//\\/\\\\}
+    text=${text//\"/\\\"}
+    printf '{"name":"planner","instance":"warn","full_text":" ⏳ %s","color":"#e8b730"},' "$text"
+}
+
+# focus_planner: the planner's window, titled by its page ("Day Planner", or "Time’s up · Day
+# Planner" while it rings) and then the browser's name
+focus_planner() {
+    i3-msg -q '[title="^(.* · )?Day Planner( - [^-]+)?$"] focus' </dev/null >/dev/null 2>&1
+}
+
 # agent_marks: puts in $agents the Claude Code (✻) and Antigravity CLI (▲) sessions that
 # .scripts/agent_sessions.sh collects: its glyph and the folder for each, after its host if
 # it's not this laptop. Where that leaves two the same, each also gets its name (for Claude,
@@ -52,9 +112,10 @@ agent_marks() {
     local files=("$agent_run"/*.json) now=$((${EPOCHREALTIME/[.,]/} / 1000)) state id seen text
     local -A color=([working]='#3fa66b' [turn]='#ff7a59' [dim]='#92432f' [unknown]='#6b6b6b')
     agents=
-    [ -f "${files[0]}" ] || return 0
-    # The blink flips about once a second: at most once per i3status line
+    # The blink flips about once a second: at most once per i3status line. The planner's bell
+    # blinks with it, so it flips even when there are no sessions.
     ((now - flipped >= 700)) && ((blink = !blink, flipped = now))
+    [ -f "${files[0]}" ] || return 0
     # Claude Code (✳ <title>) and .scripts/agy_title.sh (▲ <title>) title their terminal with a
     # mark, a space, and the session's title
     local focused
@@ -106,6 +167,7 @@ agent_marks() {
 read_clicks() {
     local line id jumped_to  # the session focus_session last took you to
     while read -r line; do
+        [[ $line == *'"name":"planner"'* ]] && { focus_planner; continue; }
         [[ $line == *'"name":"agent"'* && $line =~ \"instance\":\"([0-9a-f-]+)\" ]] || continue
         id=${BASH_REMATCH[1]}
         touch "$clicked/$id"
@@ -150,7 +212,7 @@ i3status "$@" </dev/null | {
     # Then a status line per second, each "[...]" or ",[...]": the dots go first in it.
     while read -r line; do
         agent_marks  # not in $( ), which would forget the blink
-        marks="$(mark meeting.pid '#e8913a' '#905a24' ●●)$(mark dictate.pid '#e8913a' '#905a24')$(mark '*.busy' '#5f87d7' '#4765a1')$agents"
+        marks="$(mark meeting.pid '#e8913a' '#905a24' ●●)$(mark dictate.pid '#e8913a' '#905a24')$(mark '*.busy' '#5f87d7' '#4765a1')$(planner_mark)$(planner_warn)$agents"
         printf '%s\n' "${line%%\[*}[$marks${line#*\[}" || exit
     done
 }
