@@ -26,8 +26,9 @@ hosts="$HOME/.config/agent-sessions/hosts"
 # live comes from claude agents, which takes a fifth of a second of CPU, so it runs only when
 # a session file comes or goes, and once a minute for one that crashed.
 #
-# Antigravity CLI (agy): each agy you work in: one with a terminal on its stdin, holding open
-# ~/.gemini/antigravity-cli/presence/<id>.lock, with its folder in /proc/<pid>/cwd. Left out:
+# Antigravity CLI (agy): each agy you work in: one with a terminal on its stdin, with its
+# folder in /proc/<pid>/cwd, and, once you've sent it something, its conversation in the
+# ~/.gemini/antigravity-cli/presence/<id>.lock it holds open. Left out:
 # agy acp, agy -p, and an agy a program drives (research-feed's rf-daily runs feed it
 # stream-json through a pipe; their claude -p calls are left out by entrypoint, as above),
 # whose stdin isn't a terminal. Only the pids agy keeps a crashes/crash_<pid>_*.log for are
@@ -37,7 +38,11 @@ hosts="$HOME/.config/agent-sessions/hosts"
 # (in ~/.gemini/antigravity-cli/settings.json), from what it caches: agy's agent_state
 # (which also flags permission prompts and questions as "reviewing") and the title it gave the
 # window, which the bar looks for when you two-finger tap the session. Without that, the title
-# comes from annotations/<id>.pbtxt or conversation_summaries.db.
+# comes from annotations/<id>.pbtxt or conversation_summaries.db. An agy you haven't sent
+# anything yet has no conversation: it waits for you, with its folder for a title, as
+# agy_title.sh titles its window until then, and none of those files are read for it.
+# On an ssh host there's no copy of this repo, so for the tap to find an agy's window there,
+# copy agy_title.sh over and set it as agy's "title" command there, as initialize.sh does here.
 #
 # A session in one of your Slurm jobs has its files (~/.claude/sessions/<pid>.json or
 # ~/.gemini/antigravity-cli/crashes/crash_<pid>_*.log) in the shared home, but runs on the
@@ -51,8 +56,9 @@ PATH="$HOME/.local/bin:$PATH"
 tab=$(printf '\t')
 
 # scan_agy: puts in $agy_found an "agy<TAB>pid<TAB>id<TAB>-<TAB>start<TAB>cwd" line for each agy
-# here that you work in (see above), start being when it started, in seconds since 1970. Kept
-# as text too, to send to a Slurm node (see agents).
+# here that you work in (see above), id being its conversation's, or empty before it has one,
+# and start when it started, in seconds since 1970. Kept as text too, to send to a Slurm node
+# (see agents).
 agy_scan=$(cat <<'AGY_EOF'
 agy_ok='' agy_no=''  # " pid:start " of each agy found to be yours, or not (checked once each)
 scan_agy() {
@@ -94,7 +100,7 @@ scan_agy() {
         found=$(readlink "$p/cwd" "$p"/fd/* 2>/dev/null | awk -v pid="$pid" -v start=$((btime + ${20} / 100)) '
             NR == 1 { cwd = $0 }
             /\/\.gemini\/antigravity-cli\/presence\/[0-9a-f-]+\.lock$/ { n = split($0, part, "/"); id = part[n]; sub(/\.lock$/, "", id) }
-            END { if (id != "") printf "agy\t%s\t%s\t-\t%s\t%s\n", pid, id, start, cwd }')
+            END { if (NR) printf "agy\t%s\t%s\t-\t%s\t%s\n", pid, id, start, cwd }')
         [ -n "$found" ] && agy_found="$agy_found$found
 "
     done
@@ -383,10 +389,21 @@ $(stat -c '%n %.6Y %s' $paths 2>/dev/null)"
             tac ~/.claude/projects/*/"$id".jsonl 2>/dev/null | grep -m1 '"type":"ai-title"'
         done
         printf '%s\n' "$agy_out"
+        printf '%s\n%s\n' "$local_agy" "$live"  # for each agy with no conversation yet
     )
     if [ "$new_input" != "$input" ] || [ -z "$out" ]; then
         input=$new_input
-        out=$(printf '%s\n' "$input" | jq -ncR '[inputs | fromjson?] | group_by(.sessionId) | map(add | select(.pid and (.entrypoint // "cli" | tostring | startswith("sdk") | not)))') || exit
+        out=$(printf '%s\n' "$input" | jq -ncR '
+            # An agy you have not sent anything yet, from its scan_agy line: an id no
+            # conversation has, and its folder for its title, as agy_title.sh gives its window
+            def new_agy:
+                split("\t") | select(length >= 6 and .[0] == "agy" and .[2] == "")
+                | {tool: "agy", pid: (.[1] | tonumber? // null), sessionId: "0-\(.[1])-\(.[4])",
+                   cwd: .[5], status: "idle", fresh: true,
+                   title: (.[5] | split("/") | map(select(. != "")) | last)};
+            [inputs | fromjson? // new_agy] | group_by(.sessionId)
+            | map(add | select(.pid and (.entrypoint // "cli" | tostring | startswith("sdk") | not)))
+        ') || exit
     fi
     printf '%s\n' "$out" || exit
     sleep 3
