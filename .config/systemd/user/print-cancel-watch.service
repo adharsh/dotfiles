@@ -1,0 +1,11 @@
+[Unit]
+Description=Notify when something cancels a Print screenshot selection, and what
+OnFailure=notify-failure@%n.service
+
+[Service]
+ExecStart=%h/dotfiles/.scripts/print_cancel_watch.py
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

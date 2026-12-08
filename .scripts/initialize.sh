@@ -263,7 +263,8 @@ fi
 pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 
 # Enable pnpm maintenance timers (daily update of pnpm and global packages, weekly store prune), the lid dot spelling adhar.sh in Morse,
-# and the Claude Code / Antigravity sessions in the bar (list ssh hosts to include in ~/.config/agent-sessions/hosts).
+# the Claude Code / Antigravity sessions in the bar (list ssh hosts to include in ~/.config/agent-sessions/hosts),
+# and a notification naming the key that cancelled a Print screenshot, to take it again.
 # browser-tab-watchdog.timer (kill tabs over 1 GB) is left off, since Brave manages its memory well enough.
 # To turn it back on, with the address and title of each killed tab in its log and notifications:
 #   1. systemctl --user enable --now browser-tab-watchdog.timer
@@ -271,7 +272,8 @@ pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 #      and pick ~/dotfiles/.scripts/tab-death-log/extension. Its native-messaging host is registered below.
 #      It also logs tabs the kernel kills when memory runs out, to ~/.local/share/browser-tab-watchdog/tab-deaths.jsonl.
 systemctl --user daemon-reload
-systemctl --user enable --now pnpm-update.timer pnpm-store-prune.timer lid-dot-morse.service agent-sessions.service
+systemctl --user enable --now pnpm-update.timer pnpm-store-prune.timer lid-dot-morse.service agent-sessions.service \
+    print-cancel-watch.service
 
 # Register the native-messaging host the "Tab death log" extension writes its log through (see the watchdog note above).
 tab_death_log_id=dcjfoojbngpfblbeimgekeclipamndbj # Fixed by the "key" in the extension's manifest.json
