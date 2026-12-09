@@ -48,5 +48,9 @@ udiskie --no-notify --smart-tray &
 # Start CopyQ clipboard manager
 copyq &
 
+# Make dmenu (Alt+d) rebuild its program list from this login's PATH. It only rebuilds when a PATH
+# folder is newer than the list, so a newly added old folder (like /usr/local/cuda/bin) never shows up.
+rm -f "$HOME/.cache/dmenu_run"
+
 echo "~/.xsessionrc completed."
 exec i3

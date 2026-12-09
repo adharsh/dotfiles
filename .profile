@@ -29,6 +29,9 @@ fi
 # uv
 export PATH="/home/adharsh/.local/bin:$PATH"
 
+# CUDA, so i3 and dmenu find ncu-ui, nsys-ui and nvcc too (.bashrc adds it only in terminals)
+export PATH="/usr/local/cuda/bin:$PATH"
+
 # High resolution screen change:
 # https://ricostacruz.com/til/fractional-scaling-on-xorg-linux
 export GDK_SCALE=2
