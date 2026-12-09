@@ -273,8 +273,8 @@ bindsym $mod+Shift+w exec --no-startup-id $HOME/dotfiles/.scripts/save_clipboard
 # Convert snapshot to markdown with katex
 bindsym $mod+Shift+m exec --no-startup-id $HOME/dotfiles/.scripts/snap2md.sh
 
-# Process ID notification
-bindsym $mod+p exec --no-startup-id notify-send "Process ID: $(xprop -id $(xdotool getwindowfocus) _NET_WM_PID | sed 's/_NET_WM_PID(CARDINAL) = //')"
+# Day Planner's Parked thoughts, from anywhere; again to go back (replaced the process ID notification)
+bindsym $mod+p exec --no-startup-id $HOME/.scripts/parked_thoughts.sh
 
 # Clipboard
 bindsym $mod+c exec copyq show
