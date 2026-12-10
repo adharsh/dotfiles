@@ -1,0 +1,11 @@
+[Unit]
+Description=On battery, freeze nvitop so the GPU can sleep, and ask before ending what keeps it awake
+OnFailure=notify-failure@%n.service
+
+[Service]
+ExecStart=%h/dotfiles/.scripts/gpu_battery_guard.sh
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target
