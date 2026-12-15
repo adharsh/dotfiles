@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Brave on the NVIDIA GPU, for heavy graphics (games, 3D, WebGL/WebGPU). Plain brave runs on the Intel one.
+# It has its own profile folder because a Brave that's already open would take over the new window, and
+# a Brave only ever uses the GPU it started on.
+# Vulkan is on because WebGPU has no GPU to use here without it (WebGL works either way). If pages glitch,
+# try without it.
+export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
+exec "$HOME/bin/brave" --user-data-dir="$HOME/.config/brave-nvidia" --enable-features=Vulkan "$@"

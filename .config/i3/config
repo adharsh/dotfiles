@@ -288,6 +288,8 @@ bindsym $mod+g exec $HOME/bin/brave --profile-directory=Default
 bindsym $mod+Shift+g exec $HOME/bin/brave --profile-directory=Default --incognito
 # A window in the Work profile (its folder is "Profile 1")
 bindsym $mod+Ctrl+g exec $HOME/bin/brave "--profile-directory=Profile 1"
+# Brave on the NVIDIA GPU, for heavy graphics (its own profile, separate from the two above)
+bindsym $mod+Ctrl+Shift+g exec $HOME/bin/brave-nvidia
 
 # Chrome for development (with sign-in)
 bindsym $mod+Shift+n exec $HOME/bin/google-chrome-stable \

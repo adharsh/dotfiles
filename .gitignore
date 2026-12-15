@@ -12,6 +12,7 @@
 !/bin/dfm
 !/bin/slack
 !/bin/brave
+!/bin/brave-nvidia
 !/bin/swap
 !/bin/browser-tab-watchdog
 !/bin/stt
