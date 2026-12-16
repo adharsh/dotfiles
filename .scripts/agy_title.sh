@@ -12,9 +12,9 @@
 # right click.
 #
 # Also caches the latest agent_state and the title it printed in ~/.cache/agy-sessions/<id>.json
-# (under $HOME so Slurm compute nodes share it with the login node), giving
-# .scripts/agent_sessions.sh exact status even during permission prompts or questions
-# ("reviewing"), and the exact text of the window's title, which the bar looks for when you
+# (under $HOME so Slurm compute nodes share it with the login node). That's where
+# .scripts/agent_sessions.py gets a session's state, also during permission prompts or
+# questions ("reviewing"), and the exact text of the window's title, which the bar looks for when you
 # two-finger tap the session. agy runs this only when something changes, not on a timer.
 
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/agy-sessions"

@@ -222,19 +222,22 @@ for_window [instance="swap-prompt"] floating enable, border pixel 2, move positi
 # finds out, if available). The wrapper (.scripts/i3status_stt.sh) adds at the left:
 #   ●  stt: orange while it records (● a dictation, ●● a meeting), blue while it
 #      transcribes or writes meeting notes
-#   ✻  a Claude Code session, or ▲ an Antigravity CLI (agy) session, by folder
-#      (host:folder for one on an ssh host); not scripted runs, like research-feed's rf-daily:
+#   ✻  a Claude Code session, ▲ an Antigravity CLI (agy) session, or ■ a Codex session, by
+#      folder (host:folder for one on an ssh host); not scripted runs, like research-feed's
+#      rf-daily:
 #        green           agent is working
 #        coral flashing  your turn, and you haven't seen it yet (to dim, not off)
 #        coral steady    your turn, and you've seen it
-#        grey            can't tell (an old Claude Code)
+#        grey            can't tell (an agy without .scripts/agy_title.sh, see below)
 #      Click a session to stop the flashing and stay where you are. Two-finger tap it
 #      (right click) to go to its window, if one on this laptop shows it (not a
 #      background tab or tmux pane), or else just stop the flashing. Two-finger tap it
 #      again once you're there to go back to the window you came from. Looking at its
 #      window stops the flashing too. An agy window gets its title from .scripts/agy_title.sh,
 #      set as the "title" command in ~/.gemini/antigravity-cli/settings.json by initialize.sh;
-#      agy reads that when it starts; in one started before it, type /title once.
+#      agy reads that when it starts; in one started before it, type /title once. Codex titles
+#      its window itself, and only that title says it's waiting for you to approve something or
+#      answer a question: in a background tab or tmux pane, it stays green until you answer.
 bar {
         status_command $HOME/dotfiles/.scripts/i3status_stt.sh
 }

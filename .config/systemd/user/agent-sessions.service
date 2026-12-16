@@ -1,5 +1,5 @@
 [Unit]
-Description=Collect Claude Code and Antigravity sessions, here and over ssh, for the i3 bar
+Description=Collect Claude Code, Antigravity and Codex sessions, here and over ssh, for the i3 bar
 OnFailure=notify-failure@%n.service
 
 [Service]

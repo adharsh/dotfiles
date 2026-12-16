@@ -263,7 +263,7 @@ fi
 pnpm add -g markdown-it,@iktakahiro/markdown-it-katex,highlight.js
 
 # Enable pnpm maintenance timers (daily update of pnpm and global packages, weekly store prune), the lid dot spelling adhar.sh in Morse,
-# the Claude Code / Antigravity sessions in the bar (list ssh hosts to include in ~/.config/agent-sessions/hosts),
+# the Claude Code / Antigravity / Codex sessions in the bar (list ssh hosts to include in ~/.config/agent-sessions/hosts),
 # a notification naming the key that cancelled a Print screenshot, to take it again,
 # and, on battery, nvitop frozen so the GPU can sleep, and a popup asking before ending anything else that keeps it awake.
 # browser-tab-watchdog.timer (kill tabs over 1 GB) is left off, since Brave manages its memory well enough.
