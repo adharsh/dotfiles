@@ -1,6 +1,6 @@
 #!/bin/bash
 # Open a terminal on each given i3 workspace that has no windows (default: 1-10).
-# Run at login and by Alt+m, both from the i3 config.
+# Alt+m fills empty workspaces only. Login uses open_workspaces.sh.
 
 set -e
 

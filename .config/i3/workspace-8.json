@@ -1,13 +1,16 @@
-// Workspace 8: gnome-system-monitor on the left, nvitop on the right.
-// Loaded at login with append_layout (see the i3 config); each app fills its slot when its window opens.
+// Two tabs: the empty terminal, then System Monitor and nvitop side by side.
 {
-    "layout": "splith",
+    "layout": "tabbed",
     "nodes": [
         {
-            "swallows": [{"class": "^Gnome-system-monitor$"}]
+            "swallows": [{"class": "^Gnome-terminal$", "window_role": "^workspace-8$"}]
         },
         {
-            "swallows": [{"class": "^Gnome-terminal$", "window_role": "^nvitop$"}]
+            "layout": "splith",
+            "nodes": [
+                {"swallows": [{"class": "^Gnome-system-monitor$"}]},
+                {"swallows": [{"class": "^Gnome-terminal$", "window_role": "^nvitop$"}]}
+            ]
         }
     ]
 }

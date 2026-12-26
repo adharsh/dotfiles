@@ -35,20 +35,9 @@ exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork --color 0
 # and nm-applet is a desktop environment-independent system tray GUI for it.
 exec --no-startup-id nm-applet
 
-# Workspace 8: gnome-system-monitor and nvitop side by side, started at login.
-# The layout's empty slots go in first, so each app lands in its own slot whichever opens first.
-# nvitop by full path: in i3's PATH, uv's plain nvitop comes before the ~/bin/nvitop wrapper.
-exec --no-startup-id i3-msg "workspace 8; append_layout $HOME/dotfiles/.config/i3/workspace-8.json; workspace back_and_forth"; gnome-system-monitor -r & gnome-terminal --role=nvitop -- $HOME/bin/nvitop
-
-# Workspace 1: xpad notes, the day planner's Now view beside the to-do tabs, and the ws1 tmux session,
-# as tabs.
-# The layout is in workspace-1.json; the script fits it to the notes and starts the apps in order.
-exec --no-startup-id $HOME/dotfiles/.scripts/open_workspace_1.sh
-
-# At login, open a terminal on each empty workspace like Alt+m does, except 1 and 8, which get the layouts above.
-# Then show 2 on the external monitor, if .xsessionrc found one, and go to 1 on the laptop screen,
-# rather than staying on the last one filled.
-exec --no-startup-id $HOME/dotfiles/.scripts/open_workspace_terminals.sh 2 3 4 5 6 7 9 10 && i3-msg 'workspace 2; workspace 1'
+# At login, put an empty terminal first on 2–10, including before the monitors on 8.
+# Workspace 1 keeps its own tabs for notes, Day Planner alongside Brave, and tmux.
+exec --no-startup-id $HOME/dotfiles/.scripts/open_workspaces.sh
 
 # Use pactl to adjust volume in PulseAudio.
 set $refresh_i3status killall -SIGUSR1 i3status

@@ -1,20 +1,17 @@
 #!/bin/bash
 # Lay out i3 workspace 1 at login from .config/i3/workspace-1.json, then start what fills it:
 #   1. the xpad notes, tabbed together
-#   2. the day planner's Now view (a Brave app window on day-planner's server), tabbed with one note of
-#      its own, beside a Brave window with the to-do tabs
+#   2. Day Planner's Now view (a Brave app window) beside Brave's to-do tabs
 #   3. a terminal on the tmux session ws1: flashcard-browser above day-planner on the left, and
 #      research-feed's app (uv run rf serve, http://127.0.0.1:8780) on the right
 # Brave's tabs come from ~/.config/workspace-1/brave-tabs (one URL per line, # for comments), which stays
 # out of this public repo. Without that file there is no Brave window.
-# Like workspace 8, the layout's empty slots go in first and each window fills its slot when it opens,
-# found by class (notes by window role, the planner by instance), not by a title that changes. Run once at
-# login from the i3 config.
+# Each window fills its slot when it opens. Match by class, instance or role so titles can change.
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 session=ws1
 
-# xpad opens a window for each note that isn't hidden, with the note's info file name as its window role.
+# xpad opens a window for each note that isn't hidden.
 # If xpad is already running, its windows are open already and won't come back to fill slots.
 shown=()
 if ! pgrep -xu "$UID" xpad >/dev/null; then
@@ -24,24 +21,16 @@ fi
 urls=()
 [ -r "$config/workspace-1/brave-tabs" ] && mapfile -t urls < <(grep -Ev '^[[:space:]]*(#|$)' "$config/workspace-1/brave-tabs")
 
-# Fit the layout file to the windows that will come: a slot for one note (window role ^info-...$) stays
-# only if that note is shown, the notes tab's slot is repeated once for each other shown note, and Brave's
-# slot goes without tabs to open, as does a container left empty. jq doesn't read the file's // comments,
-# which i3 allows.
+# Repeat the xpad slot once per visible note. Without to-do tabs, the planner gets the whole tab.
+# Strip the layout's // comments for jq.
 layout=$(mktemp --suffix=.json)
-grep -v '^[[:space:]]*//' "$HOME/dotfiles/.config/i3/workspace-1.json" | jq --argjson brave "${#urls[@]}" '
-    def role: .swallows[0].window_role // "" | ltrimstr("^") | rtrimstr("$");
-    def own_note: .swallows[0].class == "^xpad$" and (role | startswith("info-"));
-    [.. | objects | select(.swallows and own_note) | role] as $own
-    | ($ARGS.positional - $own | length) as $notes
-    | def fill:
-        if .swallows then
-            if own_note then select(role | IN($ARGS.positional[]))
-            elif .swallows[0].class == "^xpad$" then range($notes) as $_ | .
-            elif .swallows[0].class == "^Brave-browser$" and $brave == 0 then empty
+grep -v '^[[:space:]]*//' "$HOME/dotfiles/.config/i3/workspace-1.json" |
+    jq --argjson notes "${#shown[@]}" --argjson brave "${#urls[@]}" '
+        .nodes |= map(
+            if .layout == "tabbed" then select($notes > 0) | .nodes |= [range($notes) as $_ | .[0]]
+            elif .layout == "splith" and $brave == 0 then .nodes[0]
             else . end
-        else .nodes |= [.[] | fill] | select(.nodes != []) end;
-      fill' --args "${shown[@]}" >"$layout"
+        )' >"$layout"
 i3-msg "workspace 1; append_layout $layout" >/dev/null
 rm -f "$layout"
 
@@ -76,7 +65,6 @@ if [ ${#urls[@]} -gt 0 ]; then
     fill_or_close class '^Brave-browser$' 30
 fi
 
-# The notes before the planner, which shares a tab container with one of them
 fill_or_close class '^xpad$' 20
 
 # Commands typed into interactive shells, as by hand: the shell stays when one stops, and
@@ -93,9 +81,8 @@ if ! tmux has-session -t "=$session" 2>/dev/null; then
 fi
 
 # The day planner's Now view, as an app window (no tabs or address bar) once its server answers, at the
-# address day-planner opens, so the page keeps its saved settings. After the notes, so that its tab, not
-# the note's, is the one in front, and before the terminal, so that the terminal's tab is. If the server
-# doesn't come up, the slot waits: opening the same --app address later fills it.
+# address day-planner opens, so the page keeps its saved settings. If the server doesn't come up,
+# opening the same --app address later fills the slot.
 planner_url=http://127.0.0.1:5173/
 for ((i = 0; i < 60; i++)); do
     if curl -fs -o /dev/null "$planner_url"; then
