@@ -20,13 +20,17 @@ srandrd -n "$HOME/dotfiles/.scripts/dynamic_monitors.sh" --if-changed &
 # https://github.com/maxwell-bland/i3-natural-scrolling-and-tap/blob/master/inverse-scroll.sh
 # Get id of touchpad and the id of the field corresponding to natural scrolling
 id=$(xinput list | grep -i touchpad | grep -o 'id=[0-9]*' | cut -d= -f2)
-xinput set-prop "$id" "libinput Tapping Enabled" 1
-xinput set-prop "$id" "libinput Tapping Drag Enabled" 1
-xinput set-prop "$id" "libinput Tapping Drag Lock Enabled" 1
-xinput set-prop "$id" "libinput Natural Scrolling Enabled" 1
+if [ -n "$id" ]; then
+    xinput set-prop "$id" "libinput Tapping Enabled" 1
+    xinput set-prop "$id" "libinput Tapping Drag Enabled" 1
+    xinput set-prop "$id" "libinput Tapping Drag Lock Enabled" 1
+    xinput set-prop "$id" "libinput Natural Scrolling Enabled" 1
+fi
 
 # Low battery popup notifications
-source "$HOME/dotfiles/.scripts/i3-battery-popup.sh" -n -D -L 20 -l 10 -t 1m &
+if compgen -G '/sys/class/power_supply/BAT*/uevent' >/dev/null; then
+    source "$HOME/dotfiles/.scripts/i3-battery-popup.sh" -n -D -L 20 -l 10 -t 1m &
+fi
 
 # Bind capslock to ctrl when chorded and tap ctrl or capslock for escape
 # https://github.com/alols/xcape

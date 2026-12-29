@@ -5,9 +5,15 @@
 layout=$(mktemp --suffix=.json) || exit 1
 trap 'rm -f "$layout"' EXIT
 terminals=()
+nvitop="${XDG_DATA_HOME:-$HOME/.local/share}/uv/tools/nvitop/bin/python"
 for workspace in {2..10}; do
     if [ "$workspace" = 8 ]; then
         slots="$HOME/dotfiles/.config/i3/workspace-8.json"
+        if [[ ! -x "$nvitop" ]]; then
+            # Without the GPU layer, give System Monitor the whole tab.
+            grep -v '^[[:space:]]*//' "$slots" | jq '.nodes[1] = .nodes[1].nodes[0]' >"$layout"
+            slots=$layout
+        fi
     else
         printf '{"swallows":[{"class":"^Gnome-terminal$","window_role":"^workspace-%s$"}]}\n' "$workspace" >"$layout"
         slots=$layout
@@ -33,7 +39,9 @@ i3-msg -t get_tree | jq -r '
 gnome-terminal "${terminals[@]}" &
 gnome-system-monitor -r &
 # Use the wrapper in ~/bin even when uv's nvitop comes first on i3's PATH.
-gnome-terminal --role=nvitop -- "$HOME/bin/nvitop" &
+if [[ -x "$nvitop" ]]; then
+    gnome-terminal --role=nvitop -- "$HOME/bin/nvitop" &
+fi
 "$HOME/dotfiles/.scripts/open_workspace_1.sh"
 
 # A late terminal can select its own tab. Wait up to 10 seconds for the remaining

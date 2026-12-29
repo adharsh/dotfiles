@@ -26,11 +26,15 @@ if [ -d "$HOME/.local/bin" ] ; then
     PATH="$HOME/.local/bin:$PATH"
 fi
 
-# uv
-export PATH="/home/adharsh/.local/bin:$PATH"
-
 # CUDA, so i3 and dmenu find ncu-ui, nsys-ui and nvcc too (.bashrc adds it only in terminals)
-export PATH="/usr/local/cuda/bin:$PATH"
+if [ -d /usr/local/cuda/bin ]; then
+    PATH="/usr/local/cuda/bin:$PATH"
+fi
+
+# The desktop layer links .xsessionrc.
+if [ ! -f "$HOME/.xsessionrc" ]; then
+    return 0
+fi
 
 # High resolution screen change:
 # https://ricostacruz.com/til/fractional-scaling-on-xorg-linux

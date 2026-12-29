@@ -6,7 +6,8 @@
 
 case $- in
     *i*) ;;
-      *) return;;
+      *) export PATH="$HOME/.local/bin:$PATH"  # ssh host command (uv, rf, agy)
+         return;;
 esac
 
 # don't put duplicate lines or lines starting with space in the history.
@@ -172,8 +173,9 @@ esac
 # pnpm end
 
 # rbenv
-# Added by `rbenv init` on Fri Aug  1 08:02:32 PM PDT 2025
-eval "$(~/.rbenv/bin/rbenv init - --no-rehash bash)"
+if [ -x "$HOME/.rbenv/bin/rbenv" ]; then
+    eval "$("$HOME/.rbenv/bin/rbenv" init - --no-rehash bash)"
+fi
 
 # NODE_PATH for libraries in pnpm's active global install groups.
 NODE_PATH=
@@ -216,9 +218,11 @@ export FLYCTL_INSTALL="$HOME/.fly"
 export PATH="$FLYCTL_INSTALL/bin:$PATH"
 
 # CUDA
-export CUDA_HOME=/usr/local/cuda
-export PATH="$CUDA_HOME/bin${PATH:+:${PATH}}"
-export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+if [ -d /usr/local/cuda ]; then
+    export CUDA_HOME=/usr/local/cuda
+    export PATH="$CUDA_HOME/bin${PATH:+:${PATH}}"
+    export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+fi
 
 # Others
 alias co="conda"
@@ -282,9 +286,6 @@ gex() {
 # Load api keys
 [ -f "$HOME/.api_keys" ] && source "$HOME/.api_keys"
 
-# Disable ctrl+s (which freezes output) to allow Shell-GPT integration
-stty -ixon
-# To revert: stty ixon
 # Shell-GPT integration BASH v0.2
 _sgpt_bash() {
 if [[ -n "$READLINE_LINE" ]]; then
@@ -294,7 +295,10 @@ if [[ -n "$READLINE_LINE" ]]; then
     READLINE_POINT=${#READLINE_LINE}
 fi
 }
-bind -x '"\C-s": _sgpt_bash'
+if command -v sgpt >/dev/null; then
+    stty -ixon  # Free Ctrl+S for Shell-GPT.
+    bind -x '"\C-s": _sgpt_bash'
+fi
 # Shell-GPT integration BASH v0.2
 
 # Clipboard
