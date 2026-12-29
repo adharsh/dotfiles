@@ -12,8 +12,8 @@
 #     in it), not stopped with SIGSTOP: a shell takes its terminal back from a stopped foreground
 #     job and keeps it after SIGCONT.
 #   Unplugged, and the GPU still awake 20 s on: asks nvidia-smi what uses it (it's awake, so asking
-#     costs nothing). If anything does but the display server, a popup lists it. "End them" ends
-#     them as Ctrl+C would, then harder: SIGINT, SIGTERM 10 s later, SIGKILL 10 s after that.
+#     costs nothing). A popup lists GPU users except the display server and stt's temporary engines.
+#     "End them" sends the listed processes SIGINT (Ctrl+C), SIGTERM 10 s later, then SIGKILL 10 s later.
 #     "Keep running" (also Enter, Escape or closing it) leaves them, and they aren't asked about
 #     again until the next unplug. Plugging in closes the popup.
 # Log: journalctl --user -u gpu-battery-guard
@@ -121,6 +121,12 @@ gpu_users() {
         /^ +Process ID +:/ { pid = $2 }
         /^ +Name +:/ { n = split($2, path, "/"); name = path[n] }
         /^ +Used GPU Memory +:/ { if (name !~ servers) print pid "\t" $2 }'
+}
+
+# stt stops its engines when the job ends. Match the executables so other llama servers still show up.
+stt_engine() {
+    local exe="/proc/$1/exe" build="$HOME/workspace/stt/build"
+    [[ $exe -ef "$build/transcribe-server" || $exe -ef "$build/llama-server" ]]
 }
 
 command_of() { # PID -> its command line, cut at 80 characters
@@ -245,6 +251,7 @@ while true; do
             lines=()
             while IFS=$'\t' read -r pid memory; do
                 [ -n "$pid" ] || continue
+                stt_engine "$pid" && continue
                 entry="$pid:$(start_time "$pid")"
                 [ -n "${KEPT[$entry]:-}" ] && continue
                 ASKED+=("$entry")
