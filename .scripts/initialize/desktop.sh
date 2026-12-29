@@ -28,7 +28,7 @@ link_desktop_dotfiles() {
 install_desktop_packages() {
     # vim-gtk3 lets yanks go to the system clipboard.
     sudo apt install -y stow xclip vim-gtk3 gnome-themes-extra gnome-icon-theme gnome-terminal \
-        i3 xss-lock xdotool xautomation x11-utils xinput maim udiskie blueman arandr gpick \
+        i3 policykit-1-gnome xss-lock xdotool xautomation x11-utils xinput maim udiskie usb-creator-gtk blueman arandr gpick \
         xpad dunst gnome-sound-recorder pulseaudio pulseaudio-utils pavucontrol xdot yad audacity xterm ffmpeg \
         valgrind kcachegrind heaptrack heaptrack-gui massif-visualizer hotspot stress-ng gnome-system-monitor \
         xournalpp libreoffice obs-studio cheese feh pdfarranger kdeconnect brightnessctl software-properties-common
