@@ -2,8 +2,7 @@
 # Lay out i3 workspace 1 at login from .config/i3/workspace-1.json, then start what fills it:
 #   1. the xpad notes, tabbed together
 #   2. Day Planner's Now view (a Brave app window) beside Brave's to-do tabs
-#   3. a terminal on the tmux session ws1: flashcard-browser above day-planner on the left, and
-#      research-feed's app on the right when this machine runs it outside systemd
+#   3. a terminal on the tmux session ws1: flashcard-browser on the left, day-planner on the right
 # Brave's tabs come from ~/.config/workspace-1/brave-tabs (one URL per line, # for comments), which stays
 # out of this public repo. Without that file there is no Brave window.
 # Each window fills its slot when it opens. Match by class, instance or role so titles can change.
@@ -71,14 +70,9 @@ fill_or_close class '^xpad$' 20
 # .bashrc puts fnm's node and npm on the PATH, which i3's environment doesn't have.
 # day-planner --no-open: its page gets a window of its own below, rather than a tab in the to-do window.
 if ! tmux has-session -t "=$session" 2>/dev/null; then
-    left=$(tmux new-session -d -s "$session" -c "$HOME/workspace/flashcard-browser" -P -F '#{pane_id}')
-    # On the server, systemd starts rf serve. After the move, the laptop's timer is disabled.
-    if systemctl --user is-enabled --quiet rf-daily.timer && ! systemctl --user is-enabled --quiet rf-serve.service; then
-        rf=$(tmux split-window -h -t "$left" -c "$HOME/workspace/research-feed" -P -F '#{pane_id}')
-        tmux send-keys -t "$rf" 'uv run rf serve' Enter
-    fi
-    planner=$(tmux split-window -d -v -t "$left" -c "$HOME/workspace/day-planner" -P -F '#{pane_id}')
-    tmux send-keys -t "$left" 'npm run dev' Enter
+    flashcards=$(tmux new-session -d -s "$session" -c "$HOME/workspace/flashcard-browser" -P -F '#{pane_id}')
+    planner=$(tmux split-window -d -h -t "$flashcards" -c "$HOME/workspace/day-planner" -P -F '#{pane_id}')
+    tmux send-keys -t "$flashcards" 'npm run dev' Enter
     tmux send-keys -t "$planner" 'day-planner --no-open' Enter
 fi
 
