@@ -1,5 +1,54 @@
 #!/usr/bin/env bash
 
+# /proc/swaps reports KiB without the one-page header of each swap area.
+swap_needed_mib() {
+    awk -v page_kib="$(($(getconf PAGESIZE) / 1024))" '
+        NR > 1 { total += $3 + page_kib }
+        END {
+            missing = 16 * 1024 * 1024 - total
+            print (missing > 0 ? int((missing + 1023) / 1024) : 0)
+        }'
+}
+
+ensure_gpu_swap() {
+    local needed available file=/swapfile-extra
+    needed=$(swap_needed_mib < /proc/swaps)
+    if (( needed == 0 )); then
+        echo "Already have at least 16 GiB of swap."
+        return
+    fi
+
+    if [[ -e "$file" || -L "$file" ]] || grep -qE '^/swapfile-extra[[:space:]]' /etc/fstab; then
+        echo "Check $file and /etc/fstab before adding more swap. Leaving both alone." >&2
+        return 1
+    fi
+    if [[ $(findmnt -n -o FSTYPE /) != ext4 ]]; then
+        echo "Automatic swap setup needs ext4 on /. Configure 16 GiB of swap manually." >&2
+        return 1
+    fi
+    available=$(df -k --output=avail / | tail -1)
+    if (( available < (needed + 2048) * 1024 )); then
+        echo "Adding $needed MiB of swap would leave less than 2 GiB free on /." >&2
+        return 1
+    fi
+
+    echo "Adding $needed MiB of swap at $file."
+    # Create exclusively and remove only our new file if activation fails.
+    sudo bash -ec '
+        umask 077
+        set -C
+        : > "$1"
+        trap "rm -f -- $1" EXIT
+        fallocate -l "$2"M "$1"
+        mkswap "$1"
+        swapon "$1"
+        trap - EXIT
+    ' bash "$file" "$needed"
+    sudo cp -p /etc/fstab "/etc/fstab.before-swap-$(date +%Y%m%d-%H%M%S)"
+    printf '\n%s none swap sw 0 0\n' "$file" | sudo tee -a /etc/fstab >/dev/null
+    sudo systemctl daemon-reload
+}
+
 install_gpu() {
     install_nvidia_driver
     export CUDA_HOME="${CUDA_HOME:-/usr/local/cuda}"

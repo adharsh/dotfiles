@@ -39,6 +39,11 @@ to preview its steps without sudo, downloads or file changes.
   For recovery after an outage, enable restore on AC power loss in the BIOS.
 - [GPU](.scripts/initialize/gpu.sh) sets up NVIDIA drivers and profiling, checks
   for CUDA and the Nsight CLI tools, and installs CMake, nvitop and the ML environment.
+  It keeps existing swap and adds enough to reach 16 GiB on an ext4 root
+  filesystem. It activates `/swapfile-extra` immediately, backs up `/etc/fstab`
+  and adds a boot entry. It skips this step when active swap already totals
+  16 GiB or more. If adding swap would leave less than 2 GiB free, or the
+  file already exists, setup stops before changing it.
   If prompted to reboot or install CUDA, rerun the same command afterwards.
 - [GUI](.scripts/initialize/gui.sh) links the full desktop configuration
   with `dfm` and sets up i3, browsers, VS Code, Anki and workstation tools

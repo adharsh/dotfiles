@@ -12,7 +12,7 @@ With flags, install base plus the selected layers in the order below.
 
   --base      Shell, Git, Tailscale, terminal utilities, development and AI tools
   --server    OpenSSH, Tailscale operator, automatic updates, lingering and no sleep
-  --gpu       NVIDIA driver, CUDA checks, profiling tools and ML environment
+  --gpu       16 GiB swap minimum, NVIDIA driver, CUDA checks, profiling tools and ML environment
   --gui       i3, browsers, editors and graphical apps (also STT with --gpu)
   --dry-run   Print the steps without changing anything
   -h, --help  Show this help
@@ -77,7 +77,7 @@ main() {
     local step steps=(bootstrap install_base)
     if $server; then steps+=(install_server); fi
     if $gpu || $gui; then steps+=(install_miniforge); fi
-    if $gpu; then steps+=(install_gpu); fi
+    if $gpu; then steps+=(ensure_gpu_swap install_gpu); fi
     if $gui; then steps+=(install_gui); fi
     if $gpu && $gui; then steps+=(configure_graphical_gpu_tools install_stt); fi
 
