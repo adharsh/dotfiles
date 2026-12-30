@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 
-install_desktop() {
-    install_desktop_packages
-    link_desktop_dotfiles
+install_gui() {
+    install_gui_packages
+    link_gui_dotfiles
     install_browsers
     install_vscode
     install_i3_tools
-    install_desktop_services
-    install_desktop_python
+    install_gui_services
+    install_gui_python
     install_anki
     install_scrcpy
     install_development_tools
-    configure_desktop_agy
+    configure_gui_agy
 }
 
-link_desktop_dotfiles() {
+link_gui_dotfiles() {
     local keys="$HOME/dotfiles/.api_keys"
     if [[ ! -f "$keys" ]]; then
         (umask 077; printf 'export OPENAI_API_KEY=\nexport CLOCKIFY_API_KEY=\n' >"$keys")
@@ -25,7 +25,7 @@ link_desktop_dotfiles() {
     "$HOME/dotfiles/bin/dfm" link
 }
 
-install_desktop_packages() {
+install_gui_packages() {
     # vim-gtk3 lets yanks go to the system clipboard.
     sudo apt install -y stow xclip vim-gtk3 gnome-themes-extra gnome-icon-theme gnome-terminal \
         i3 policykit-1-gnome xss-lock xdotool xautomation x11-utils xinput maim udiskie usb-creator-gtk blueman arandr gpick \
@@ -104,7 +104,7 @@ install_i3_tools() {
     fi
 }
 
-install_desktop_services() {
+install_gui_services() {
     local tab_death_log_id brave_dir
     # The lid LED service has its own ThinkPad hardware check. For remote
     # sessions in the bar, list SSH hosts in ~/.config/agent-sessions/hosts.
@@ -127,7 +127,7 @@ install_desktop_services() {
         > "$brave_dir/NativeMessagingHosts/dotfiles.tab_death_log.json"
 }
 
-install_desktop_python() {
+install_gui_python() {
     local pip_packages
     # Basic
     if [ ! -d "$HOME/miniforge3/envs/basic" ]; then
@@ -337,7 +337,7 @@ install_web_tools() {
     fi
 }
 
-configure_desktop_agy() {
+configure_gui_agy() {
     local agy_settings="$HOME/.gemini/antigravity-cli/settings.json"
     # Have agy title its terminal with .scripts/agy_title.sh, so the i3 bar can find a session's window when you
     # two-finger tap it, and tell when you're looking at it. Leaves a "title" setting you already have alone.
@@ -359,7 +359,7 @@ configure_desktop_agy() {
     read -rp "If password sync is not working (check chrome://sync-internals), then run bash \$HOME/dotfiles/.scripts/restart_chrome_password_sync.sh"
 }
 
-configure_gpu_desktop() {
+configure_graphical_gpu_tools() {
     check_cuda_tools ncu-ui nsys-ui
     if compgen -G '/sys/class/power_supply/BAT*' >/dev/null; then
         systemctl --user enable --now gpu-battery-guard.service

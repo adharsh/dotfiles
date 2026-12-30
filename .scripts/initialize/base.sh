@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 install_base() {
+    local is_server=${1:-false}
     sudo apt install -y vim tmux gh ripgrep silversearcher-ag jq tree ncdu htop \
         build-essential shellcheck python3 python3-requests wget gpg unzip p7zip-full zstd expect
     check_firmware
@@ -15,6 +16,23 @@ install_base() {
     install_node
     install_uv
     install_ai_tools
+    install_tailscale "$is_server"
+}
+
+install_tailscale() {
+    local is_server=${1:-false}
+    local -a flags=()
+    if ! command -v tailscale >/dev/null; then
+        curl -fsSL https://tailscale.com/install.sh | sh
+        # Only set defaults on a new install. A base rerun may be over SSH.
+        if [[ "$is_server" == false ]]; then
+            flags+=(--shields-up)
+        fi
+    fi
+    sudo systemctl enable --now tailscaled.service
+    if ! sudo tailscale status >/dev/null 2>&1; then
+        sudo tailscale up "${flags[@]}"
+    fi
 }
 
 check_firmware() {
@@ -31,7 +49,7 @@ check_firmware() {
     fi
 }
 
-# Use relative links like Stow so a later desktop install can adopt them.
+# Use relative links like Stow so a later GUI install can adopt them.
 # Save existing files once. A repeat run also works when ~/bin already links to dotfiles/bin.
 link_dotfiles() {
     local file
@@ -47,7 +65,7 @@ install_fzf() {
     # fzf: https://github.com/junegunn/fzf#using-git
     # Options from ~/.fzf/install --help: --no-update-rc, since .bashrc (dotfiles) already sources the ~/.fzf.bash this writes.
     if ! command -v fzf >/dev/null 2>&1; then
-        [[ -d "$HOME/.fzf" ]] || git clone --depth 1 git@github.com:junegunn/fzf.git "$HOME/.fzf"
+        [[ -d "$HOME/.fzf" ]] || git clone --depth 1 https://github.com/junegunn/fzf.git "$HOME/.fzf"
         "$HOME/.fzf/install" --key-bindings --completion --no-update-rc
     fi
 }

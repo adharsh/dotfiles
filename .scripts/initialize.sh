@@ -5,15 +5,15 @@ set -Ee -o pipefail
 
 usage() {
     cat <<'EOF'
-Usage: bash initialize.sh [--base] [--server] [--gpu] [--desktop] [--dry-run]
+Usage: bash initialize.sh [--base] [--server] [--gpu] [--gui] [--dry-run]
 
 With no layer flags, install everything, including the always-on server settings.
 With flags, install base plus the selected layers in the order below.
 
-  --base      Shell, Git, terminal utilities, development and AI tools
-  --server    OpenSSH, Tailscale, automatic updates, lingering and no sleep
+  --base      Shell, Git, Tailscale, terminal utilities, development and AI tools
+  --server    OpenSSH, Tailscale operator, automatic updates, lingering and no sleep
   --gpu       NVIDIA driver, CUDA checks, profiling tools and ML environment
-  --desktop   i3, browsers, editors and desktop apps (also STT with --gpu)
+  --gui       i3, browsers, editors and graphical apps (also STT with --gpu)
   --dry-run   Print the steps without changing anything
   -h, --help  Show this help
 EOF
@@ -48,20 +48,20 @@ bootstrap() {
     fi
 
     local module
-    for module in base server gpu desktop; do
+    for module in base server gpu gui; do
         # shellcheck source=/dev/null
         source "$HOME/dotfiles/.scripts/initialize/$module.sh"
     done
 }
 
 main() {
-    local all=true server=false gpu=false desktop=false dry_run=false arg
+    local all=true server=false gpu=false gui=false dry_run=false arg
     for arg in "$@"; do
         case "$arg" in
             --base) ;;
             --server) server=true ;;
             --gpu) gpu=true ;;
-            --desktop) desktop=true ;;
+            --gui|--desktop) gui=true ;;
             --dry-run) dry_run=true; continue ;;
             -h|--help) usage; return ;;
             *) echo "Unknown option: $arg" >&2; usage >&2; return 2 ;;
@@ -71,15 +71,15 @@ main() {
     if $all; then
         server=true
         gpu=true
-        desktop=true
+        gui=true
     fi
 
     local step steps=(bootstrap install_base)
     if $server; then steps+=(install_server); fi
-    if $gpu || $desktop; then steps+=(install_miniforge); fi
+    if $gpu || $gui; then steps+=(install_miniforge); fi
     if $gpu; then steps+=(install_gpu); fi
-    if $desktop; then steps+=(install_desktop); fi
-    if $gpu && $desktop; then steps+=(configure_gpu_desktop install_stt); fi
+    if $gui; then steps+=(install_gui); fi
+    if $gpu && $gui; then steps+=(configure_graphical_gpu_tools install_stt); fi
 
     if $dry_run; then
         printf '%s\n' "${steps[@]}"
@@ -90,15 +90,19 @@ main() {
         return 1
     fi
 
-    if [[ -d "$HOME/dotfiles" && ! -d "$HOME/dotfiles/.scripts/initialize" ]]; then
-        echo "Update ~/dotfiles first. Its checkout is missing the installer modules." >&2
+    if [[ -d "$HOME/dotfiles" && ! -f "$HOME/dotfiles/.scripts/initialize/gui.sh" ]]; then
+        echo "Update ~/dotfiles first. Its checkout is missing the GUI installer module." >&2
         return 1
     fi
 
     trap 'echo "Error in ${BASH_SOURCE[0]} on line $LINENO (exit code $?)" >&2' ERR
     for step in "${steps[@]}"; do
         printf '\n==> %s\n' "$step"
-        "$step"
+        if [[ "$step" == install_base ]]; then
+            install_base "$server"
+        else
+            "$step"
+        fi
     done
     echo "Setup complete. Reboot to pick up the changes."
 }

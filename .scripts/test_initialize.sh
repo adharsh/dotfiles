@@ -16,17 +16,18 @@ check_plan() {
 
 base="bootstrap install_base"
 server="$base install_server"
-both="install_miniforge install_gpu install_desktop configure_gpu_desktop install_stt"
+both="install_miniforge install_gpu install_gui configure_graphical_gpu_tools install_stt"
 
 check_plan "$server $both"
 check_plan "$base" --base
 check_plan "$server" --server
 check_plan "$base install_miniforge install_gpu" --gpu
-check_plan "$base install_miniforge install_desktop" --desktop
+check_plan "$base install_miniforge install_gui" --gui
+check_plan "$base install_miniforge install_gui" --desktop  # Legacy flag
 check_plan "$server install_miniforge install_gpu" --gpu --server
-check_plan "$server install_miniforge install_desktop" --server --desktop
-check_plan "$base $both" --desktop --gpu
-check_plan "$server $both" --desktop --gpu --server --base --gpu
+check_plan "$server install_miniforge install_gui" --server --gui
+check_plan "$base $both" --gui --gpu
+check_plan "$server $both" --gui --gpu --server --base --gpu
 
 if bash "$script" --server --typo --dry-run >/dev/null 2>&1; then
     echo 'Invalid option accepted' >&2

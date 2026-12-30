@@ -9,6 +9,7 @@ install_server() {
         sudo systemctl enable --now ssh.service
     fi
     sudo loginctl enable-linger "$USER"
+    configure_job_path
     sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 
     # Keep Ubuntu's update origins and reboot policy. Only set the daily schedule.
@@ -17,17 +18,16 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 EOF
     sudo systemctl enable --now apt-daily.timer apt-daily-upgrade.timer
-    install_tailscale
-}
-
-install_tailscale() {
-    if ! command -v tailscale >/dev/null; then
-        curl -fsSL https://tailscale.com/install.sh | sh
-    fi
-    sudo systemctl enable --now tailscaled.service
-    if ! sudo tailscale status >/dev/null 2>&1; then
-        sudo tailscale up
-    fi
     # Let user services configure Tailscale Serve.
     sudo tailscale set --operator="$USER"
+}
+
+configure_job_path() {
+    # User services don't source .bashrc. Load after Ubuntu's 99-environment.conf
+    # and use fnm's stable default instead of a temporary per-shell directory.
+    mkdir -p "$HOME/.config/environment.d"
+    cat > "$HOME/.config/environment.d/99-z-job-path.conf" <<'EOF'
+PATH=${HOME}/.local/bin:${HOME}/.local/share/pnpm/bin:${HOME}/.local/share/fnm/aliases/default/bin:${HOME}/bin:${PATH}
+EOF
+    systemctl --user daemon-reload
 }
