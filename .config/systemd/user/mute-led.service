@@ -1,0 +1,12 @@
+[Unit]
+Description=Show the default audio output's mute state on the keyboard
+ConditionPathExists=/sys/class/leds/platform::mute/brightness
+
+[Service]
+ExecStart=%h/dotfiles/.scripts/mute_led.sh
+# Reconnect when the audio server exits.
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

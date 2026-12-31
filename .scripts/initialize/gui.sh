@@ -96,11 +96,11 @@ install_i3_tools() {
 
 install_gui_services() {
     local tab_death_log_id brave_dir
-    # The lid LED service has its own ThinkPad hardware check. For remote
+    # The LED services check for their hardware. For remote
     # sessions in the bar, list SSH hosts in ~/.config/agent-sessions/hosts.
     systemctl --user daemon-reload
     systemctl --user enable --now pnpm-update.timer pnpm-store-prune.timer \
-        lid-dot-morse.service agent-sessions.service print-cancel-watch.service
+        lid-dot-morse.service mute-led.service agent-sessions.service print-cancel-watch.service
 
     # browser-tab-watchdog.timer (kill tabs over 1 GB) is left off, since Brave manages its memory well enough.
     # To turn it back on, with the address and title of each killed tab in its log and notifications:
