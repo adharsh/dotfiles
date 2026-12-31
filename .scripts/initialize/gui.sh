@@ -66,16 +66,6 @@ install_vscode() {
         wget -O vscode.deb "https://code.visualstudio.com/sha/download?build=stable&os=linux-deb-x64"
         sudo apt install -y ./vscode.deb
         rm vscode.deb
-        # Custom CSS and JS Loader for pretty-ts-errors-hack.css
-        # - https://github.com/yoavbls/pretty-ts-errors/blob/HEAD/docs/hide-original-errors.md
-        # - https://marketplace.visualstudio.com/items?itemName=yoavbls.pretty-ts-errors
-        # - https://marketplace.visualstudio.com/items?itemName=be5invis.vscode-custom-css
-        # SPECIAL NOTE: If Visual Studio Code complains about that it is corrupted, simply click “Don't show again”.
-        # NOTE: Every time after Visual Studio Code is updated, please re-enable Custom CSS.
-        # NOTE: Every time you change the configuration, please re-enable Custom CSS.
-        sudo chown -R "$(whoami)" /usr/bin/code
-        sudo chown -R "$(whoami)" /usr/share/code
-        read -rp "Activate command in VSCode: Reload Custom CSS and JS"
     fi
 }
 
